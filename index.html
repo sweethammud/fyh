@@ -421,7 +421,7 @@ let products = [
   {name:"طحينية 800غ (8 حبة )", category:"طحينية وحلاوة", available:true, offer:""},
 ];
 
-const UNITS = ["طرد","كرتونة","علبة","كغ","غرام"];
+const UNITS = ["طرد","علبة","كغ","غرام"];
 const oldUnit=u=>u==="حبة"?"علبة":u;
 const STEP = {"طرد":1,"كرتونة":1,"علبة":1,"كغ":0.5,"غرام":100};
 const UNIT_LABEL = {"طرد":"طرد","كرتونة":"كرتونة","علبة":"علبة","كغ":"الوزن (كغ)","غرام":"غرام"};
@@ -495,9 +495,15 @@ function imageURL(value){
  }catch{return ""}
 }
 function unitsFor(p){
- const raw=Array.isArray(p.units)?p.units:String(p.units||"").split(/[|،;,]/);
- const mapped=raw.map(x=>({"بالوزن (كغ)":"كغ","كجم":"كغ","بالحبة":"علبة","حبة":"علبة","الوزن":"كغ","الوزن (كغ)":"كغ","بالوزن":"كغ","بالغرام":"غرام","بالوزن (غرام)":"غرام"}[String(x).trim()]||String(x).trim())).filter(x=>UNITS.includes(x));
- return mapped.length?[...new Set(mapped)]:UNITS;
+ const raw=Array.isArray(p.units)?p.units:String(p.units||"").split(/[|،;,+\/\-]/);
+ const mapped=raw.map(x=>({"بالوزن (كغ)":"كغ","كيلو":"كغ","الكيلو":"كغ","بالكيلو":"كغ","وزن":"كغ","كرتونة":"طرد","الطرد":"طرد","بالطرد":"طرد","العلبة":"علبة","بالعلبة":"علبة","الغرام":"غرام","كجم":"كغ","بالحبة":"علبة","حبة":"علبة","الوزن":"كغ","الوزن (كغ)":"كغ","بالوزن":"كغ","بالغرام":"غرام","بالوزن (غرام)":"غرام"}[String(x).trim()]||String(x).trim())).filter(x=>UNITS.includes(x));
+ const list=[...new Set(mapped.flatMap(u=>u==="كغ"&&raw.some(x=>["وزن","الوزن","بالوزن"].includes(String(x).trim()))?["كغ","غرام"]:[u]))];
+ if(list.length)return list;
+ // الافتراضي عند ترك الخانة فارغة حسب التصنيف
+ const c=norm(p.category);
+ if(/حبوب|بقوليات|مساحيق/.test(c))return ["كغ","غرام"];
+ if(c.includes("معلبات")&&!c.includes("مكسرات"))return ["طرد","علبة"];
+ return UNITS;
 }
 const opts=(units,selected)=>units.map(u=>`<option value="${esc(u)}" ${u===selected?"selected":""}>${esc(UNIT_LABEL[u]||u)}</option>`).join("");
 function productCard(p,i){
@@ -697,7 +703,7 @@ function csv(text){
  ["offer","offers","العرض","عرض","العروض"],
  ["image","image_url","image url","photo","photo_url","الصورة","صورة","رابط الصورة","رابط صورة","صورة المنتج"],
  ["brand","الماركة","ماركة","العلامة التجارية"],
- ["units","unit","الوحدات","وحدات","وحدة","الوحدة"],
+ ["units","unit","الوحدات","وحدات","وحدة","الوحدة","طريقة البيع","طريقة المبيع","حدد طريقة البيع","حدد طريقة المبيع"],
   ["featured","مميز","المميز"]
  ];
  const found=aliases.map(xs=>header.findIndex(h=>xs.map(norm).includes(h)));
