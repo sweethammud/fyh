@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#105D38">
 <title>شركة F.Y.H | طلبات الجملة</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0f4f30">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -145,6 +148,11 @@ textarea.field{resize:vertical;min-height:84px}
 .sugg{display:grid;max-height:220px;overflow-y:auto;border:1px solid var(--line);border-radius:9px;background:#fff}
 .sugg button{background:#fff;text-align:right;padding:9px 10px;font-size:13px;border-bottom:1px solid var(--line);color:var(--ink)}
 #drf{margin-bottom:10px}
+.in-cart{font-size:10px;font-weight:700;color:#fff;background:var(--green,#17703d);border-radius:6px;padding:2px 6px;text-align:center}
+.product-card.has{outline:2px solid var(--green,#17703d)}
+.feat{font-size:9.5px;font-weight:700;color:#7a5410;background:#fbf0d8;border-radius:6px;padding:2px 6px;align-self:flex-start}
+#missing{margin:14px 0;background:#fff;border:1px dashed var(--line);border-radius:12px;padding:12px}
+#missing summary{font-weight:700;cursor:pointer}
 </style>
 </head>
 <body>
@@ -162,8 +170,16 @@ textarea.field{resize:vertical;min-height:84px}
  <div class="section-line"><h2><span id="categoryTitle">جميع الأصناف</span> <span class="result-count" id="resultCount"></span></h2><button class="text-btn" id="jumpReturns"><span data-icon="return"></span> المرتجعات</button></div>
  <div id="sheetMessage" class="sheet-message" hidden></div>
  <button class="text-btn" id="again" hidden><span data-icon="repeat"></span> تكرار آخر طلب</button>
+ <button class="text-btn" id="usual" hidden>⭐ طلبي المعتاد</button>
  <div id="list" class="grid grid-cols-2 gap-2.5"></div>
  <div id="none" class="empty" hidden>لا توجد أصناف مطابقة للبحث.</div>
+ <details id="missing"><summary>🔎 لم تجد المادة؟ اكتبها هنا</summary>
+  <form id="mf" class="form-stack">
+   <label>اسم المادة المطلوبة<input class="field" id="mname" required></label>
+   <div class="form-row"><label>الكمية<input class="field" id="mqty" type="number" inputmode="decimal" min="0" step="any" value="0" required></label><label>الوحدة<select class="field" id="munit"></select></label></div>
+   <button class="primary" type="submit">+ إضافة إلى الطلب</button>
+  </form>
+ </details>
  <section class="return-panel" id="ret">
   <h2>↩️ إرجاع بضاعة مشتراة سابقاً</h2><p>أضف كل مادة بكمّيتها ووحدتها الخاصة. يمكنك إضافة أي عدد من المواد قبل إرسال الطلب.</p>
   <form id="rf" class="form-stack">
@@ -192,7 +208,7 @@ textarea.field{resize:vertical;min-height:84px}
    <label>المنطقة / العنوان *<input class="field" id="addr" autocomplete="street-address" placeholder="المنطقة والعنوان" required></label>
    <label>ملاحظات (اختياري)<textarea class="field" id="notes" rows="3" placeholder="أي ملاحظات إضافية"></textarea></label>
   </div>
-  <div class="drawer-actions"><a class="primary" id="send" href="#" target="_blank" rel="noopener"><span data-icon="whatsapp"></span> إرسال عبر واتساب</a><button class="del" id="clear">تفريغ الطلب</button></div>
+  <div class="drawer-actions"><a class="primary" id="send" href="#" target="_blank" rel="noopener"><span data-icon="whatsapp"></span> إرسال عبر واتساب</a><button class="text-btn" type="button" id="saveUsual">💾 حفظ كطلبي المعتاد</button><button class="del" id="clear">تفريغ الطلب</button></div>
  </div>
 </div>
 <div id="toast" role="status" hidden></div>
@@ -458,6 +474,8 @@ function categoryId(c){
 }
 function allCategories(){
  const out=[...categories];
+ const feats=[...new Set(products.filter(p=>p.featured&&p.available).map(p=>p.featured))];
+ out.splice(2,0,...feats.map(f=>({id:"feat:"+f,title:f,symbol:"⭐"})));
  for(const p of products){const id=categoryId(p.category);if(!out.some(c=>c.id===id))out.push({id,title:p.category,symbol:"📦"});}
  return out;
 }
@@ -487,6 +505,7 @@ function productCard(p,i){
  const meta=[p.category,p.brand].filter(Boolean).map(esc).join(" - ");
  return `<article class="product-card" data-index="${i}">
  <div class="product-top"><div class="product-info"><h3 class="product-name">${esc(p.name)}</h3><p class="product-meta">${meta}</p></div><div class="product-picture">${img?`<img src="${esc(img)}" alt="${esc(p.name)}" loading="lazy" decoding="async"><span class="placeholder" hidden>${icon("image")}</span>`:`<span title="لا توجد صورة للمنتج">${icon("image")}</span>`}</div></div>
+ ${p.featured?`<span class="feat">⭐ ${esc(p.featured)}</span>`:""}<span class="in-cart" hidden></span>
  ${p.offer?`<div class="offer">🔥 ${esc(p.offer)}</div>`:""}
  <div class="card-controls">
  <select class="field unit" aria-label="وحدة ${esc(p.name)}" ${p.available?"":"disabled"}>${opts(units,unit)}</select>
@@ -497,12 +516,13 @@ function productCard(p,i){
 }
 function filter(){
  const words=norm($("search").value).split(/\s+/).filter(Boolean);
- const result=products.map((p,i)=>({p,i})).filter(({p})=>(activeCategory==="all"||(activeCategory==="offers"?p.available&&p.offer:categoryId(p.category)===activeCategory))&&words.every(w=>norm([p.name,p.category,p.brand,p.offer].filter(Boolean).join(" ")).includes(w)));
+ const result=products.map((p,i)=>({p,i})).filter(({p})=>(activeCategory==="all"||(activeCategory==="offers"?p.available&&p.offer:activeCategory.startsWith("feat:")?p.available&&"feat:"+p.featured===activeCategory:categoryId(p.category)===activeCategory))&&words.every(w=>norm([p.name,p.category,p.brand,p.offer].filter(Boolean).join(" ")).includes(w)));
  $("list").innerHTML=result.map(({p,i})=>productCard(p,i)).join("");
  $("none").hidden=!!result.length;
  $("resultCount").textContent="("+result.length+")";
  $("categoryTitle").textContent=activeCategory==="all"?"جميع الأصناف":allCategories().find(c=>c.id===activeCategory)?.title||"الأصناف";
  $("clearSearch").hidden=!$("search").value;
+ badges();
 }
 function render(){
  draft.clear();renderCategories();filter();
@@ -532,13 +552,19 @@ $("list").addEventListener("click",e=>{
    b.classList.add("added");b.innerHTML="✓ تمت الإضافة";setTimeout(()=>{if(b.isConnected){b.classList.remove("added");b.innerHTML=icon("cart")+" أضف إلى السلة"}},850)
  }
 });
+function badges(){
+ document.querySelectorAll("#list .product-card").forEach(el=>{
+  const p=products[Number(el.dataset.index)],list=cart.items.filter(x=>x.name===p?.name),tag=el.querySelector(".in-cart");
+  tag.hidden=!list.length;tag.textContent=list.length?"✓ في السلة: "+totals(list):"";el.classList.toggle("has",!!list.length);
+ });
+}
 function totals(list){const map=new Map();for(const x of list)map.set(x.unit,+((map.get(x.unit)||0)+x.qty).toPrecision(12));return [...map].map(([u,q])=>q+" "+u).join(" • ")}
 function rows(kind){return cart[kind].map((x,i)=>`<div class="cart-row" style="flex-wrap:wrap"><div style="flex-basis:100%"><strong>${esc(x.name)}</strong>${x.why?'<div class="detail">السبب: '+esc(x.why)+'</div>':""}</div>
 <div class="stepper" style="max-width:150px"><button type="button" data-edit="-1" data-kind="${kind}" data-i="${i}" aria-label="إنقاص">−</button><input type="number" min="0" step="any" inputmode="decimal" value="${x.qty}" data-kind="${kind}" data-i="${i}" aria-label="كمية ${esc(x.name)}"><button type="button" data-edit="1" data-kind="${kind}" data-i="${i}" aria-label="زيادة">+</button></div>
 <span style="flex:1;font-weight:700">${x.unit}</span><button type="button" class="del" data-kind="${kind}" data-i="${i}">حذف</button></div>`).join("")||'<p class="empty" style="padding:12px">لا يوجد</p>'}
 function counts(){
  const c=cart.items.length,r=cart.returns.length;
- keep("fyhOrder",cart);$("headerCount").textContent=c+r;
+ keep("fyhOrder",cart);$("headerCount").textContent=c+r;badges();
  $("drawerTotal").textContent="مجموع الطلب: "+(totals(cart.items)||"لا يوجد")+(r?" | مجموع المرتجعات: "+totals(cart.returns):"");
 }
 function update(){
@@ -549,6 +575,8 @@ function update(){
  $("inlineReturns").innerHTML=ret?'<p><strong>المواد المرتجعة المضافة ('+ret+')</strong></p>'+rows("returns"):"";
  counts();
  $("again").hidden=!cleanRows(load("fyhLast",[])).length;
+ $("usual").hidden=!cleanRows(load("fyhUsual",[])).length;
+ badges();
 }
 $("runit").innerHTML=opts(UNITS,"كغ");$("runit").value="كغ";
 $("rf").onsubmit=e=>{
@@ -618,7 +646,7 @@ $("again").onclick=()=>{
 };
 function whatsappMessage(){
  const name=$("cname").value.trim(),addr=$("addr").value.trim(),notes=$("notes").value.trim();
- const part=(title,arr)=>arr.length?["",title,...arr.flatMap((x,i)=>[`${i+1}) ${x.name}`,`   الكمية: ${x.qty} ${x.unit}`,...(x.why?["   سبب الإرجاع: "+x.why]:[])])]:[];
+ const part=(title,arr)=>arr.length?["",title,...arr.flatMap((x,i)=>[`${i+1}) ${x.name}${x.custom?" (غير موجودة في القائمة)":""}`,`   الكمية: ${x.qty} ${x.unit}`,...(x.why?["   سبب الإرجاع: "+x.why]:[])])]:[];
  return [
  "السلام عليكم، شركة F.Y.H",
  "*طلب جملة جديد / طلب تسعيرة*",
@@ -669,7 +697,8 @@ function csv(text){
  ["offer","offers","العرض","عرض","العروض"],
  ["image","image_url","image url","photo","photo_url","الصورة","صورة","رابط الصورة","رابط صورة","صورة المنتج"],
  ["brand","الماركة","ماركة","العلامة التجارية"],
- ["units","unit","الوحدات","وحدات","وحدة","الوحدة"]
+ ["units","unit","الوحدات","وحدات","وحدة","الوحدة"],
+  ["featured","مميز","المميز"]
  ];
  const found=aliases.map(xs=>header.findIndex(h=>xs.map(norm).includes(h)));
  const named=found[0]!==-1;
@@ -679,9 +708,22 @@ function csv(text){
  return rows.slice(1).map(r=>{
  const val=i=>index[i]===-1?"":r[index[i]]||"";
  const name=val(0), fallback=Object.hasOwn(known,name)?known[name]:null;
- return {name,category:val(1)||fallback?.category||"أخرى",available:!no.has(norm(val(2))),offer:val(3),image:val(4),brand:val(5),units:val(6)};
+ return {name,category:val(1)||fallback?.category||"أخرى",available:!no.has(norm(val(2))),offer:val(3),image:val(4),brand:val(5),units:val(6),featured:val(7)};
  }).filter(p=>p.name);
 }
+$("munit").innerHTML=opts(UNITS,"طرد");
+$("mf").onsubmit=e=>{
+ e.preventDefault();const name=$("mname").value.trim(),unit=$("munit").value,qty=Number($("mqty").value);
+ if(!name||!valid(qty,unit))return toast("أدخل اسم مادة وكمية صحيحة أكبر من صفر");
+ cart.items.push({name,unit,qty,custom:true});e.target.reset();update();toast("تمت الإضافة إلى السلة ✓");
+};
+$("saveUsual").onclick=()=>{if(!cart.items.length)return toast("أضف مواد أولاً");keep("fyhUsual",cart.items);update();toast("تم حفظ طلبك المعتاد ✓")};
+$("usual").onclick=()=>{
+ const gone=new Set(products.filter(p=>!p.available).map(p=>p.name));
+ const list=cleanRows(load("fyhUsual",[])),ok=list.filter(x=>!gone.has(x.name));
+ if(cart.items.length&&!confirm("استبدال المواد الحالية بطلبك المعتاد؟"))return;
+ cart.items=ok;update();openCart();if(ok.length<list.length)toast("تم استبعاد أصناف غير متوفرة حالياً");
+};
 render();update();
 if(SHEET_URL){
  $("sheetMessage").textContent="جارٍ تحديث الأصناف من جدول Google…";$("sheetMessage").hidden=false;
