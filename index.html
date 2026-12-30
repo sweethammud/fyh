@@ -734,7 +734,7 @@ $("usual").onclick=()=>{
 };
 document.body.insertAdjacentHTML("beforeend",'<div id="exit" hidden><div><b>هل تريد الخروج من الموقع؟</b><br><button type="button" id="stay">لا</button><button type="button" id="leave">نعم</button></div></div>');
 if(history.state?.fyh==="cart")history.replaceState({fyh:"home"},"");
-document.addEventListener("click",e=>{if(!e.target.closest("#exit")&&!history.state?.fyh)history.pushState({fyh:"home"},"")},true);
+for(const type of ["pointerup","touchend","click"])document.addEventListener(type,e=>{if(!e.target.closest("#exit")&&!history.state?.fyh)history.pushState({fyh:"home"},"")},true);
 new MutationObserver(()=>{
  if(!$("drawer").hidden){if(history.state?.fyh!=="cart")history.pushState({fyh:"cart"},"")}
  else if(history.state?.fyh==="cart")history.back();
@@ -746,21 +746,18 @@ addEventListener("popstate",e=>{
 $("stay").onclick=()=>{$("exit").hidden=true;history.pushState({fyh:"home"},"")};
 $("leave").onclick=()=>{$("exit").hidden=true;history.back();setTimeout(()=>toast("اضغط زر الرجوع مرة أخرى للخروج"),400)};
 // عرض آخر نسخة من الجدول محفوظة على الموبايل بدل القائمة القديمة المكتوبة في الملف
-const builtIn=products;
-let cached=false;
-if(SHEET_URL){
- try{const t=localStorage.getItem("fyhSheet");const l=t?csv(t):[];if(l.length){products=l;cached=true}}catch(e){}
- if(!cached)products=[];
-}
+if(SHEET_URL)products=[];
 render();update();
 if(SHEET_URL){
- $("sheetMessage").textContent="جارٍ تحميل الأصناف…";$("sheetMessage").hidden=cached;
- fetch(SHEET_URL,{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("CSV");return r.text()}).then(t=>{
+ $("sheetMessage").textContent="جارٍ تحميل الأصناف…";$("sheetMessage").hidden=false;
+ fetch(SHEET_URL+"&t="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("CSV");return r.text()}).then(t=>{
  if(/^\s*<!doctype|^\s*<html/i.test(t))throw Error("الرابط ليس CSV");
  const fresh=csv(t);if(!fresh.length)throw Error("لا توجد مواد");
  try{localStorage.setItem("fyhSheet",t)}catch(e){}
- products=fresh;if(!cached)activeCategory="all";render();update();$("sheetMessage").hidden=true;
- }).catch(()=>{if(!cached){products=builtIn;render();update()}$("sheetMessage").textContent="تعذّر تحديث الأصناف. تظهر الآن آخر قائمة محفوظة."});
+ products=fresh;activeCategory="all";render();update();$("sheetMessage").hidden=true;
+ }).catch(()=>{let l=[];try{const t=localStorage.getItem("fyhSheet");l=t?csv(t):[]}catch(e){}
+ if(l.length){products=l;render();update()}
+ $("sheetMessage").textContent=l.length?"لا يوجد اتصال. تظهر آخر قائمة محفوظة.":"تعذّر تحميل الأصناف. تحقّق من الإنترنت ثم حدّث الصفحة."});
 }
 </script>
 </body>
