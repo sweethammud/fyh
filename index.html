@@ -155,6 +155,16 @@ textarea.field{resize:vertical;min-height:84px}
 .feat{font-size:9.5px;font-weight:700;color:#7a5410;background:#fbf0d8;border-radius:6px;padding:2px 6px;align-self:flex-start}
 #missing{margin:14px 0;background:#fff;border:1px dashed var(--line);border-radius:12px;padding:12px}
 #missing summary{font-weight:700;cursor:pointer}
+.hero{background:var(--green);color:#fff;border-radius:22px;padding:14px}
+.hero p{margin:0 0 10px;font-size:16px;font-weight:700}
+.hero .search-box{border-radius:99px}
+#tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:8px}
+.tile{border-radius:18px;padding:10px 4px;font-weight:700;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:2px}
+.tile:first-child{grid-column:1/-1}
+@media(min-width:800px){#tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.modal{position:fixed;inset:0;z-index:45;background:#0008;display:grid;place-items:center;padding:20px}
+.modal>div{background:#fff;border-radius:18px;padding:18px;text-align:center;width:100%;max-width:310px;display:grid;gap:10px;justify-items:center}
+.modal img{width:76px;height:76px;border-radius:16px}
 </style>
 </head>
 <body>
@@ -166,11 +176,13 @@ textarea.field{resize:vertical;min-height:84px}
 </header>
 <main class="wrap">
  <section class="category-area" id="categoryArea">
-  <form id="sf" class="search-box" role="search"><span data-icon="search"></span><input id="search" type="search" autocomplete="off" placeholder="ابحث عن صنف، ماركة، معلبات..." aria-label="بحث عن مادة"><button id="clearSearch" type="button" aria-label="مسح البحث" hidden>✕</button></form>
+  <div class="hero"><p>أهلاً بك، ماذا تطلب اليوم؟</p><form id="sf" class="search-box" role="search"><span data-icon="search"></span><input id="search" type="search" autocomplete="off" placeholder="ابحث عن صنف، ماركة، معلبات..." aria-label="بحث عن مادة"><button id="clearSearch" type="button" aria-label="مسح البحث" hidden>✕</button></form></div>
   <div class="categories" id="categories" aria-label="تصنيفات المنتجات"></div>
  </section>
  <div class="section-line"><h2><span id="categoryTitle">جميع الأصناف</span> <span class="result-count" id="resultCount"></span></h2><button class="text-btn" id="jumpReturns"><span data-icon="return"></span> المرتجعات</button></div>
  <div id="sheetMessage" class="sheet-message" hidden></div>
+ <div id="tiles"></div>
+ <button class="text-btn" id="installBtn" hidden>📲 تنزيل التطبيق</button>
  <button class="text-btn" id="again" hidden><span data-icon="repeat"></span> تكرار آخر طلب</button>
  <button class="text-btn" id="usual" hidden>⭐ طلبي المعتاد</button>
  <div id="list" class="grid grid-cols-2 gap-2.5"></div>
@@ -451,7 +463,7 @@ const cleanRows=arr=>Array.isArray(arr)?arr.map(x=>x&&{...x,unit:oldUnit(x.unit)
 const restored=load("fyhOrder",{});
 const cart={items:cleanRows(restored?.items),returns:cleanRows(restored?.returns)};
 const draft=new Map();
-let activeCategory="all", activeNav="home", lastFocus=null;
+let activeCategory="home", activeNav="home", lastFocus=null;
 const categories=[
  {id:"all",title:"الكل",symbol:icon("grid")},
  {id:"offers",title:"العروض",symbol:"🔥"},
@@ -483,6 +495,25 @@ function allCategories(){
 }
 function renderCategories(){
  $("categories").innerHTML=allCategories().map(c=>`<button type="button" class="chip ${c.id===activeCategory?"active":""}" data-category="${esc(c.id)}" aria-pressed="${c.id===activeCategory}">${c.symbol} ${esc(c.title)}</button>`).join("");
+}
+const circle=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const path=(d,k,f="none")=>`<path d="${d}" stroke="${k}" style="fill:${f}"/>`;
+const basket=path("M8 19h32l-4 20H12z","#105D38","#8fd0a8")+path("M16 19l6-11M32 19l-6-11M19 26v7M29 26v7","#105D38");
+const TILES={
+ all:["#dcefe2",basket],
+ offers:["#ffe1d6",circle(24,24,17,"#e4572e")+path("M18 30l12-12","#fff")+circle(18,18,3,"#fff")+circle(30,30,3,"#fff")],
+ dates:["#f6e3c8",path("M24 6v10M24 14l-9 8M24 14l9 8","#5b7f2a")+[[15,26],[33,26],[24,24],[20,36],[29,36]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="5" ry="7" fill="#8a4516"/>`).join("")],
+ nuts:["#f3e6da",circle(16,28,11,"#b9813f")+path("M16 18q-4 10 0 20","#6e4720")+path("M28 15h13v25H28z","#4a6b80","#9cc3d9")+path("M28 23h13M28 32h13","#4a6b80")],
+ grains:["#fdf0bf",path("M24 43V12","#a87800")+[12,21,30].map(y=>path(`M24 ${y+6}q-11 0-11-10q11 0 11 10q0-10 11-10q0 10-11 10`,"#a87800","#f2bd2c")).join("")],
+ powder:["#dfeaf8",path("M16 14h16l-3-7H19zM16 14q-10 12-7 27h30q3-15-7-27z","#4d6f9c","#fff")+circle(24,29,6,"#f2bd2c")],
+ spices:["#fbd9d9",path("M31 16q9 6 0 17q-9 11-22 8q14-5 14-18q1-10 8-7z","#a8231c","#e63b2e")+path("M31 15q0-7 7-8","#2f7d32")],
+ dries:["#eaf3c9",[0,45,90,135,180,225,270,315].map(a=>`<ellipse cx="24" cy="10" rx="5" ry="8" fill="#f5b400" transform="rotate(${a} 24 24)"/>`).join("")+circle(24,24,9,"#6e4720")],
+ tahini:["#ffe8b5",path("M14 9h20v7H14z","#105D38","#5aa77a")+path("M12 16h24v24q0 3-3 3H15q-3 0-3-3z","#a8742a","#f0c46a")+path("M17 25h14v9H17z","#a8742a","#fff")],
+ feat:["#fbf0d8",path("M24 7l5 11 12 1-9 8 3 13-11-7-11 7 3-13-9-8 12-1z","#a87800","#f2bd2c")]
+};
+function renderTiles(){
+ $("tiles").innerHTML=allCategories().map(c=>{const [bg,art]=TILES[c.id]||(c.id.startsWith("feat:")?TILES.feat:["#e9efe9",basket]);
+ return `<button type="button" class="tile" style="background:${bg}" data-category="${esc(c.id)}"><svg width="46" height="46" viewBox="0 0 48 48" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${art}</svg>${esc(c.id==="all"?"كل المواد":c.title)}</button>`}).join("");
 }
 function imageURL(value){
  const raw=String(value||"").trim();if(!raw)return "";
@@ -524,11 +555,14 @@ function productCard(p,i){
 }
 function filter(){
  const words=norm($("search").value).split(/\s+/).filter(Boolean);
- const result=products.map((p,i)=>({p,i})).filter(({p})=>(activeCategory==="all"||(activeCategory==="offers"?p.available&&p.offer:activeCategory.startsWith("feat:")?p.available&&"feat:"+p.featured===activeCategory:categoryId(p.category)===activeCategory))&&words.every(w=>norm([p.name,p.category,p.brand,p.offer].filter(Boolean).join(" ")).includes(w)));
+ const searching=words.length>0, home=activeCategory==="home"&&!searching;
+ $("tiles").hidden=!home;$("list").hidden=home;$("categories").hidden=activeCategory==="home"||searching;
+ if(home)renderTiles();
+ const result=products.map((p,i)=>({p,i})).filter(({p})=>(searching||activeCategory==="all"||(activeCategory==="offers"?p.available&&p.offer:activeCategory.startsWith("feat:")?p.available&&"feat:"+p.featured===activeCategory:categoryId(p.category)===activeCategory))&&words.every(w=>norm([p.name,p.category,p.brand,p.offer].filter(Boolean).join(" ")).includes(w)));
  $("list").innerHTML=result.map(({p,i})=>productCard(p,i)).join("");
- $("none").hidden=!!result.length;
- $("resultCount").textContent="("+result.length+")";
- $("categoryTitle").textContent=activeCategory==="all"?"جميع الأصناف":allCategories().find(c=>c.id===activeCategory)?.title||"الأصناف";
+ $("none").hidden=home||!!result.length;
+ $("resultCount").textContent=home?"":"("+result.length+")";
+ $("categoryTitle").textContent=searching?"نتائج البحث":home?"اختر القسم":activeCategory==="all"?"جميع الأصناف":allCategories().find(c=>c.id===activeCategory)?.title||"الأصناف";
  $("clearSearch").hidden=!$("search").value;
  badges();
 }
@@ -539,8 +573,9 @@ function render(){
 $("list").addEventListener("error",e=>{if(e.target.tagName==="IMG"){e.target.hidden=true;const p=e.target.nextElementSibling;if(p)p.hidden=false}},true);
 function toast(t){$("toast").textContent=t;$("toast").hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").hidden=true,2400)}
 function setNav(nav){activeNav=nav;document.querySelectorAll(".nav-btn").forEach(b=>{b.classList.toggle("active",b.dataset.nav===nav);if(b.dataset.nav===nav)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")})}
-function selectCategory(id,nav){activeCategory=id;renderCategories();filter();setNav(nav||(id==="offers"?"offers":"categories"));}
+function selectCategory(id,nav){$("search").value="";activeCategory=id;renderCategories();filter();setNav(nav||(id==="offers"?"offers":"categories"));}
 $("categories").addEventListener("click",e=>{const b=e.target.closest("[data-category]");if(b)selectCategory(b.dataset.category)});
+$("tiles").addEventListener("click",e=>{const b=e.target.closest("[data-category]");if(b){selectCategory(b.dataset.category);window.scrollTo({top:0})}});
 $("search").addEventListener("input",filter);$("clearSearch").onclick=()=>{$("search").value="";filter();$("search").focus()};
 $("sf").onsubmit=e=>{e.preventDefault();filter();$("search").blur()};
 function saveDraft(el){draft.set(Number(el.dataset.index),{unit:el.querySelector("select").value,qty:el.querySelector(".qty").value||"0"})}
@@ -606,7 +641,7 @@ document.addEventListener("input",e=>{
 });
 document.addEventListener("change",e=>{if(e.target.matches("input[data-kind]"))update()});
 function openCart(){lastFocus=document.activeElement;$("drawer").hidden=false;document.body.style.overflow="hidden";setNav("cart");$("drawer").scrollTop=0;$("close").focus()}
-function closeCart(){ $("drawer").hidden=true;document.body.style.overflow="";setNav(activeCategory==="offers"?"offers":activeCategory==="all"?"home":"categories");if(lastFocus?.isConnected)lastFocus.focus()}
+function closeCart(){ $("drawer").hidden=true;document.body.style.overflow="";setNav(activeCategory==="offers"?"offers":activeCategory==="home"?"home":"categories");if(lastFocus?.isConnected)lastFocus.focus()}
 $("headerCart").onclick=openCart;$("close").onclick=closeCart;
 function jumpReturns(){if(!$("drawer").hidden)closeCart();$("ret").scrollIntoView({behavior:"smooth",block:"start"});$("rname").focus({preventScroll:true})}
 $("jumpReturns").onclick=jumpReturns;$("addReturnFromCart").onclick=()=>{$("drf").hidden=false;$("dname").focus()};
@@ -631,9 +666,9 @@ for(const input of [$("rname"),$("dname")]){
 document.querySelectorAll("[data-nav]").forEach(b=>b.onclick=()=>{
  const n=b.dataset.nav;
  if(n==="cart")return openCart();
- if(n==="home"){$("search").value="";selectCategory("all","home");window.scrollTo({top:0,behavior:"smooth"})}
+ if(n==="home"){$("search").value="";selectCategory("home","home");window.scrollTo({top:0,behavior:"smooth"})}
  else if(n==="offers"){$("search").value="";selectCategory("offers","offers");$("categoryArea").scrollIntoView({behavior:"smooth"})}
- else{$("search").value="";selectCategory("all","categories");$("categoryArea").scrollIntoView({behavior:"smooth"});$("categories").querySelector("button")?.focus({preventScroll:true})}
+ else{$("search").value="";selectCategory("home","categories");$("categoryArea").scrollIntoView({behavior:"smooth"});$("tiles").querySelector("button")?.focus({preventScroll:true})}
 });
 document.addEventListener("keydown",e=>{
  if($("drawer").hidden)return;
@@ -680,7 +715,8 @@ $("send").onclick=e=>{
  if(!cart.items.length&&!cart.returns.length)return stop("الطلب فارغ");
  if(!name||!addr)return stop("الاسم والعنوان إلزاميان",!name?$("cname"):$("addr"));
  e.currentTarget.href="https://wa.me/"+PHONE+"?text="+encodeURIComponent(whatsappMessage());
- keep("fyhInfo",{name,addr});if(cart.items.length)keep("fyhLast",cart.items);update();
+ keep("fyhInfo",{name,addr});if(cart.items.length)keep("fyhLast",cart.items);
+ cart.items=[];cart.returns=[];$("notes").value="";update();toast("تم فتح واتساب وتفريغ السلة");
 };
 const info=load("fyhInfo",{});$("cname").value=info?.name||"";$("addr").value=info?.addr||"";
 // محلل CSV يحافظ على الفواصل والأسطر داخل الحقول المقتبسة.
@@ -745,16 +781,34 @@ addEventListener("popstate",e=>{
 });
 $("stay").onclick=()=>{$("exit").hidden=true;history.pushState({fyh:"home"},"")};
 $("leave").onclick=()=>{$("exit").hidden=true;history.back();setTimeout(()=>toast("اضغط زر الرجوع مرة أخرى للخروج"),400)};
+// تنزيل التطبيق
+const installed=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+let installEvent=null;
+function askInstall(){
+ if($("install"))return;
+ if(!installEvent&&!ios)return toast("من قائمة المتصفح اختر «تثبيت التطبيق»");
+ keep("fyhInstallAsked",true);
+ const logo=document.querySelector('link[rel="apple-touch-icon"]').href;
+ document.body.insertAdjacentHTML("beforeend",`<div class="modal" id="install"><div><img src="${logo}" alt=""><b>هل تريد تنزيل تطبيق F.Y.H؟</b>${installEvent?'<button type="button" class="primary" id="doInstall">نعم، نزّل التطبيق</button>':'<span>اضغط زر المشاركة في المتصفح، ثم «إضافة إلى الشاشة الرئيسية».</span>'}<button type="button" class="text-btn" id="noInstall">${installEvent?"لا، شكراً":"حسناً"}</button></div></div>`);
+ $("noInstall").onclick=()=>$("install").remove();
+ if(installEvent)$("doInstall").onclick=async()=>{const e=installEvent;installEvent=null;$("install").remove();e.prompt();const c=await e.userChoice;if(c.outcome==="accepted")$("installBtn").hidden=true};
+}
+function offerInstall(){$("installBtn").hidden=false;if(!load("fyhInstallAsked",false))askInstall()}
+$("installBtn").onclick=askInstall;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvent=e;offerInstall()});
+addEventListener("appinstalled",()=>{$("installBtn").hidden=true;$("install")?.remove()});
 // عرض آخر نسخة من الجدول محفوظة على الموبايل بدل القائمة القديمة المكتوبة في الملف
 if(SHEET_URL)products=[];
 render();update();
+if(ios&&!installed)offerInstall();
 if(SHEET_URL){
  $("sheetMessage").textContent="جارٍ تحميل الأصناف…";$("sheetMessage").hidden=false;
  fetch(SHEET_URL+"&t="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("CSV");return r.text()}).then(t=>{
  if(/^\s*<!doctype|^\s*<html/i.test(t))throw Error("الرابط ليس CSV");
  const fresh=csv(t);if(!fresh.length)throw Error("لا توجد مواد");
  try{localStorage.setItem("fyhSheet",t)}catch(e){}
- products=fresh;activeCategory="all";render();update();$("sheetMessage").hidden=true;
+ products=fresh;render();update();$("sheetMessage").hidden=true;
  }).catch(()=>{let l=[];try{const t=localStorage.getItem("fyhSheet");l=t?csv(t):[]}catch(e){}
  if(l.length){products=l;render();update()}
  $("sheetMessage").textContent=l.length?"لا يوجد اتصال. تظهر آخر قائمة محفوظة.":"تعذّر تحميل الأصناف. تحقّق من الإنترنت ثم حدّث الصفحة."});
