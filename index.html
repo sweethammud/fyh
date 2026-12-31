@@ -713,7 +713,7 @@ $("geoBtn").onclick=()=>{
  ()=>{$("geoBtn").textContent="📍 تحديد موقعي على الخريطة";toast("تعذّر تحديد الموقع. فعّل GPS واسمح للموقع")},{enableHighAccuracy:true,timeout:15000});
 };
 // ألبوم الصور: banner1.jpg حتى banner8.jpg بجانب index.html
-Promise.all([1,2,3,4,5,6,7,8].map(n=>new Promise(done=>{const m=new Image();m.alt="";m.onload=()=>done(m);m.onerror=()=>done(null);m.src="banner"+n+".jpg"}))).then(list=>{
+Promise.all([1,2,3,4,5,6,7,8].map(n=>new Promise(done=>{const m=new Image();m.alt="";m.onload=()=>done(m);m.onerror=()=>{if(m.src.endsWith(".jpg"))m.src="banner"+n+".jpeg";else done(null)};m.src="banner"+n+".jpg"}))).then(list=>{
  const imgs=list.filter(Boolean);if(!imgs.length)return;
  imgs[0].className="on";$("banner").append(...imgs);filter();
  let k=0;setInterval(()=>{imgs[k].className="";k=(k+1)%imgs.length;imgs[k].className="on"},3500);
