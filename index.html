@@ -494,7 +494,7 @@ const categories=[
  {id:"dries",title:"مجففات وبذور",symbol:"🌻"},
  {id:"tahini",title:"طحينية وحلاوة",symbol:"🍯"}
 ];
-const best=f=>norm(f).includes(norm("الأكثر مبيع"));
+const best=f=>/الاكثر (مبيع|طلب)/.test(norm(f));
 // "جديد" لمدة يومين (اليوم وأمس) حسب عمود "تاريخ الإضافة"
 function isNew(v){
  const m=norm(v).match(/^(\d{1,4})[\/\-.](\d{1,2})[\/\-.](\d{1,4})/);if(!m)return false;
