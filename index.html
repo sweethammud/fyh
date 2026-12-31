@@ -175,6 +175,11 @@ body{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))}
 #banner{position:relative;aspect-ratio:2/1;border-radius:18px;overflow:hidden;margin-bottom:10px;background:var(--mint)}
 #banner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .6s}
 #banner img.on{opacity:1}
+#banner{touch-action:pan-y}
+.dots{position:absolute;bottom:2px;left:0;right:0;display:flex;justify-content:center}
+.dots button{width:18px;height:18px;border:0;padding:0;background:none;display:grid;place-items:center}
+.dots button::after{content:"";width:8px;height:8px;border-radius:50%;background:#0004}
+.dots button.on::after{background:#d9a62e}
 </style>
 </head>
 <body>
@@ -716,7 +721,13 @@ $("geoBtn").onclick=()=>{
 Promise.all([1,2,3,4,5,6,7,8].map(n=>new Promise(done=>{const m=new Image();m.alt="";m.onload=()=>done(m);m.onerror=()=>{if(m.src.endsWith(".jpg"))m.src="banner"+n+".jpeg";else done(null)};m.src="banner"+n+".jpg"}))).then(list=>{
  const imgs=list.filter(Boolean);if(!imgs.length)return;
  imgs[0].className="on";$("banner").append(...imgs);filter();
- let k=0;setInterval(()=>{imgs[k].className="";k=(k+1)%imgs.length;imgs[k].className="on"},3500);
+ const dots=document.createElement("div");dots.className="dots";$("banner").append(dots);
+ imgs.forEach((_,i)=>{const d=document.createElement("button");d.type="button";d.setAttribute("aria-label","صورة "+(i+1));d.onclick=()=>show(i);dots.append(d)});
+ let k=0,timer,x=null;
+ function show(i){imgs[k].className="";dots.children[k].className="";k=(i+imgs.length)%imgs.length;imgs[k].className=dots.children[k].className="on";clearInterval(timer);timer=setInterval(()=>show(k+1),3500)}
+ $("banner").addEventListener("touchstart",e=>{x=e.touches[0].clientX},{passive:true});
+ $("banner").addEventListener("touchend",e=>{if(x===null)return;const dx=e.changedTouches[0].clientX-x;x=null;if(Math.abs(dx)>35)show(k+(dx>0?1:-1))});
+ show(0);
 });
 document.addEventListener("keydown",e=>{
  if($("drawer").hidden)return;
